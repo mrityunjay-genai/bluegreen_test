@@ -1,0 +1,43 @@
+# Promtail is the collector. It asks Docker which containers exist, reads their
+# stdout, attaches labels, and pushes the lines to Loki.
+#
+# The application does nothing. It printed to stdout and went back to work.
+
+server:
+  http_listen_port: 9080
+  log_level: warn
+
+positions:
+  filename: /tmp/positions.yaml # "how far have I already read?"
+
+clients:
+  - url: http://loki:3100/loki/api/v1/push
+
+scrape_configs:
+  - job_name: docker
+    # Service discovery: the list of containers is not written down anywhere,
+    # it is discovered from Docker every 5 seconds.
+    docker_sd_configs:
+      - host: unix:///var/run/docker.sock
+        refresh_interval: 5s
+
+    # Relabelling = deciding which labels a log stream gets. Keep the number
+    # of labels small; every new label value creates a new stream in Loki.
+    relabel_configs:
+      # Only containers from THIS compose project, not everything on the laptop.
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_project"]
+        regex: "bluegreen"
+        action: keep
+
+      # "app", "green", "prometheus", ... - the name from docker-compose.yml.
+      - source_labels: ["__meta_docker_container_label_com_docker_compose_service"]
+        target_label: service
+
+      # Docker reports the name as "/bluegreen-app-1"; drop the leading slash.
+      - source_labels: ["__meta_docker_container_name"]
+        regex: "/(.*)"
+        target_label: container
+
+      # stdout or stderr.
+      - source_labels: ["__meta_docker_container_log_stream"]
+        target_label: stream

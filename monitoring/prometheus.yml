@@ -1,0 +1,30 @@
+# Prometheus PULLS. It goes to the app and reads http://app:8000/metrics.
+# The app does not push anything anywhere. That is the whole model.
+
+global:
+  scrape_interval: 5s # fast, so graphs move while you are still talking
+  evaluation_interval: 5s # how often the alert rules are checked
+
+# The alert rules live in their own file so they are easy to read out loud.
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+# When a rule fires, tell Alertmanager about it.
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
+scrape_configs:
+  # 1. Our app. "static" = we typed the address by hand. In the cloud you would
+  #    use service discovery instead (EC2, ECS, Kubernetes) so targets appear
+  #    and disappear on their own.
+  - job_name: bluegreen-app
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["app:8000"]
+
+  # 2. Prometheus scrapes itself. Every monitoring tool should be monitored.
+  - job_name: prometheus
+    static_configs:
+      - targets: ["localhost:9090"]

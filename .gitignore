@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+
+# Terraform - never commit state or your real variable values
+.terraform/
+*.tfstate
+*.tfstate.*
+terraform.tfvars
+tfplan
+
+# Never commit credentials
+.env
+*.pem
+jay_learning/

@@ -1,0 +1,18 @@
+# Grafana stores nothing itself - it asks other systems. These are the two we
+# gave it: one for metrics, one for logs. Provisioned from this file so there is
+# nothing to click before class starts.
+apiVersion: 1
+
+datasources:
+  - name: Prometheus
+    type: prometheus
+    uid: prometheus
+    access: proxy
+    url: http://prometheus:9090
+    isDefault: true
+
+  - name: Loki
+    type: loki
+    uid: loki
+    access: proxy
+    url: http://loki:3100

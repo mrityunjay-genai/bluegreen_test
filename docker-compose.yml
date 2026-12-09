@@ -1,0 +1,135 @@
+# Run the app on your laptop exactly the way ECS runs it.
+#   docker compose up --build                     ->  just the app,  http://localhost:8000
+#   docker compose --profile obs up --build       ->  app + monitoring stack (see MONITORING.md)
+#   docker compose --profile obs --profile load up --build   ->  ...and fake traffic
+#
+# Nothing in the monitoring stack stores data on disk. "docker compose down"
+# wipes it clean, which is exactly what you want for a classroom.
+services:
+  app:
+    build: .
+    ports:
+      # Left side is the port on YOUR machine. If something else already uses
+      # 8000, start with a different one and nothing else changes:
+      #   $env:APP_PORT = "8080"; docker compose --profile obs up --build
+      # Prometheus and the load generator talk to "app:8000" inside the Docker
+      # network, so they are unaffected by whatever you choose here.
+      - "${APP_PORT:-8000}:8000"
+    environment:
+      APP_VERSION: "1.0.0"
+      APP_COLOR: "blue"
+      ENVIRONMENT: "development"
+
+  # Optional: start this one to see the "green" side side-by-side.
+  #   docker compose --profile green up --build
+  green:
+    build: .
+    ports:
+      - "${GREEN_PORT:-9000}:8000"
+    environment:
+      APP_VERSION: "2.0.0"
+      APP_COLOR: "green"
+      ENVIRONMENT: "testing"
+    profiles: ["green"]
+
+  # ===========================================================================
+  #  MONITORING STACK  -  docker compose --profile obs up --build
+  #
+  #  Prometheus   http://localhost:9090   scrapes numbers from the app
+  #  Grafana      http://localhost:3000   draws them (no login needed)
+  #  Loki         http://localhost:3100   stores logs
+  #  Promtail     (no UI)                 ships container logs into Loki
+  #  Alertmanager http://localhost:9093   receives firing alerts
+  # ===========================================================================
+
+  # Pulls /metrics from the app every 5 seconds and keeps the history.
+  prometheus:
+    image: prom/prometheus:v3.1.0
+    profiles: ["obs"]
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+    depends_on:
+      - app
+
+  # The dashboards. Datasources and the dashboard itself are provisioned from
+  # files in monitoring/grafana, so there is nothing to click before class.
+  grafana:
+    image: grafana/grafana:11.5.0
+    profiles: ["obs"]
+    ports:
+      - "3000:3000"
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true" # no login screen in class
+      GF_AUTH_ANONYMOUS_ORG_ROLE: "Admin"
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_USERS_DEFAULT_THEME: "light" # easier to read on a projector
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - loki
+
+  # Logs go in here. Think "Prometheus, but for log lines".
+  loki:
+    image: grafana/loki:3.3.2
+    profiles: ["obs"]
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./monitoring/loki-config.yml:/etc/loki/local-config.yaml:ro
+    command: -config.file=/etc/loki/local-config.yaml
+
+  # The collector. It asks Docker "which containers are running?", reads their
+  # stdout, and pushes the lines to Loki. The app itself knows none of this.
+  promtail:
+    image: grafana/promtail:3.3.2
+    profiles: ["obs"]
+    user: root # needs to read the Docker socket
+    volumes:
+      - ./monitoring/promtail-config.yml:/etc/promtail/config.yml:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    command: -config.file=/etc/promtail/config.yml
+    depends_on:
+      - loki
+
+  # Where a firing alert actually goes. In real life it forwards to Slack,
+  # email or PagerDuty; in class we just look at its web page.
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    profiles: ["obs"]
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+
+  # Fake users, so the graphs are never flat while you are talking.
+  #   docker compose --profile obs --profile load up --build
+  #
+  # On purpose this traffic is HEALTHY: a slow request every 25th loop and an
+  # error every 60th, which is well under the alert thresholds. The graphs move
+  # but nothing fires - so when you break something in class, the alert firing
+  # is clearly your doing.
+  loadgen:
+    image: alpine:3.21
+    profiles: ["load"]
+    depends_on:
+      - app
+    command:
+      - sh
+      - -c
+      - |
+        i=0
+        while true; do
+          i=$$((i+1))
+          wget -q -O /dev/null http://app:8000/          || true
+          wget -q -O /dev/null http://app:8000/api/info  || true
+          if [ $$((i % 25)) -eq 0 ]; then wget -q -O /dev/null http://app:8000/api/slow  || true; fi
+          if [ $$((i % 60)) -eq 0 ]; then wget -q -O /dev/null http://app:8000/api/error || true; fi
+          sleep 1
+        done

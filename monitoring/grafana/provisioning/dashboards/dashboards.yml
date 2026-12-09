@@ -1,0 +1,9 @@
+# "Load every dashboard JSON file you find in this folder."
+apiVersion: 1
+
+providers:
+  - name: bluegreen
+    type: file
+    allowUiUpdates: true # let the class edit panels live; changes are not saved
+    options:
+      path: /var/lib/grafana/dashboards

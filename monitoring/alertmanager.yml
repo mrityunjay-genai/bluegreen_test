@@ -1,0 +1,28 @@
+# Alertmanager does three jobs, and nothing else:
+#   GROUP     many alerts about the same thing become one message
+#   SILENCE   "we know, we are fixing it, stop paging us"
+#   ROUTE     send it to the right team, the right way
+#
+# In class we leave the destination empty and just look at the web page:
+#   http://localhost:9093
+
+route:
+  receiver: classroom
+  group_by: ["alertname"]
+  group_wait: 5s # wait a moment in case friends arrive, then send one message
+  group_interval: 30s # how often to send an update about the same group
+  repeat_interval: 1h # nag again after an hour if it is still broken
+
+receivers:
+  - name: classroom
+    # Nothing configured on purpose - the alert stops here so we can inspect it.
+    #
+    # In production you would add something like this instead:
+    #
+    # slack_configs:
+    #   - api_url: https://hooks.slack.com/services/XXX/YYY/ZZZ
+    #     channel: "#alerts"
+    #     title: "{{ .CommonAnnotations.summary }}"
+    #
+    # email_configs:
+    #   - to: oncall@example.com

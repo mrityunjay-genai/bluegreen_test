@@ -1,0 +1,148 @@
+name: Blue-Green CI/CD
+
+# ---------------------------------------------------------------------------
+#  dev   branch -> Development : run the tests, build the image. Nothing deployed.
+#  test  branch -> Testing     : deploy to AWS, verify on the green listener :9000.
+#  main  branch -> Production  : blue-green deploy on :80 with automatic rollback.
+# ---------------------------------------------------------------------------
+
+on:
+  push:
+    branches: [dev, test, main]
+  pull_request:
+    branches: [test, main]
+  workflow_dispatch:
+
+env:
+  AWS_REGION: us-east-2
+  ECR_REPOSITORY: bluegreen
+  ECS_CLUSTER: bluegreen-cluster
+  ECS_SERVICE: bluegreen-service
+  TASK_FAMILY: bluegreen-task
+  CONTAINER_NAME: app
+  CODEDEPLOY_APP: bluegreen-app
+  CODEDEPLOY_GROUP: bluegreen-dg
+  ALB_NAME: bluegreen-alb
+
+  # >>> DEMO SWITCH <<<
+  # Change this to "green", commit, push. The live page flips colour
+  # in front of the class without a single second of downtime.
+  APP_COLOR: blue
+
+permissions:
+  contents: read
+
+jobs:
+  # =========================================================================
+  # STAGE 1 - runs on every branch and every pull request.
+  # =========================================================================
+  test:
+    name: Test and build
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements-dev.txt
+
+      - name: Run the tests
+        run: pytest -v
+
+      - name: Make sure the Docker image builds
+        run: docker build -t ${{ env.ECR_REPOSITORY }}:ci .
+
+  # =========================================================================
+  # STAGE 2 - only for pushes to "test" and "main". The dev branch stops above.
+  # =========================================================================
+  deploy:
+    name: Deploy to AWS
+    needs: test
+    if: github.event_name == 'push' && (github.ref_name == 'test' || github.ref_name == 'main')
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Name this environment
+        id: env
+        run: |
+          if [ "${{ github.ref_name }}" = "main" ]; then
+            echo "name=production" >> "$GITHUB_OUTPUT"
+          else
+            echo "name=testing" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Log in to AWS
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Log in to ECR
+        id: ecr
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build the image and push it to ECR
+        id: image
+        env:
+          REGISTRY: ${{ steps.ecr.outputs.registry }}
+          TAG: ${{ github.sha }}
+        run: |
+          docker build -t "$REGISTRY/$ECR_REPOSITORY:$TAG" -t "$REGISTRY/$ECR_REPOSITORY:latest" .
+          docker push "$REGISTRY/$ECR_REPOSITORY:$TAG"
+          docker push "$REGISTRY/$ECR_REPOSITORY:latest"
+          echo "uri=$REGISTRY/$ECR_REPOSITORY:$TAG" >> "$GITHUB_OUTPUT"
+
+      # Take the task definition that is running right now and reuse it,
+      # so we only ever change the image and the environment variables.
+      - name: Download the current task definition
+        run: |
+          aws ecs describe-task-definition \
+            --task-definition "$TASK_FAMILY" \
+            --query taskDefinition \
+          | jq 'del(.taskDefinitionArn, .revision, .status, .requiresAttributes,
+                    .compatibilities, .registeredAt, .registeredBy)' \
+          > task-definition.json
+
+      - name: Put the new image into the task definition
+        id: render
+        uses: aws-actions/amazon-ecs-render-task-definition@v1
+        with:
+          task-definition: task-definition.json
+          container-name: ${{ env.CONTAINER_NAME }}
+          image: ${{ steps.image.outputs.uri }}
+          environment-variables: |
+            APP_VERSION=${{ github.sha }}
+            APP_COLOR=${{ env.APP_COLOR }}
+            ENVIRONMENT=${{ steps.env.outputs.name }}
+
+      # This is the blue-green step. CodeDeploy starts the new (green) tasks,
+      # health-checks them on :9000, and only then moves :80 traffic across.
+      # If the health check fails, it rolls back and this step fails.
+      - name: Blue-green deploy with CodeDeploy
+        uses: aws-actions/amazon-ecs-deploy-task-definition@v2
+        with:
+          task-definition: ${{ steps.render.outputs.task-definition }}
+          cluster: ${{ env.ECS_CLUSTER }}
+          service: ${{ env.ECS_SERVICE }}
+          wait-for-service-stability: true
+          codedeploy-appspec: appspec.yaml
+          codedeploy-application: ${{ env.CODEDEPLOY_APP }}
+          codedeploy-deployment-group: ${{ env.CODEDEPLOY_GROUP }}
+
+      - name: Smoke test the live site
+        run: |
+          ALB=$(aws elbv2 describe-load-balancers \
+                  --names "$ALB_NAME" \
+                  --query 'LoadBalancers[0].DNSName' --output text)
+          chmod +x scripts/smoke-test.sh
+          ./scripts/smoke-test.sh "http://$ALB"
+          echo "### Deployed to ${{ steps.env.outputs.name }} :rocket:" >> "$GITHUB_STEP_SUMMARY"
+          echo "Live URL: http://$ALB" >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Blue-Green Demo</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body class="{{ color }}">
+  <main class="card">
+    <p class="eyebrow">Blue-Green Deployment Demo</p>
+
+    <h1 id="color">{{ color | upper }}</h1>
+
+    <dl class="facts">
+      <div><dt>Version</dt><dd id="version">{{ version }}</dd></div>
+      <div><dt>Environment</dt><dd id="environment">{{ environment }}</dd></div>
+      <div><dt>Container</dt><dd id="hostname">{{ hostname }}</dd></div>
+    </dl>
+
+    <p class="hint">This page refreshes itself every 2 seconds.<br />
+       Watch the colour flip while a deployment shifts traffic.</p>
+  </main>
+
+  <script>
+    // Poll /api/info so you can literally watch the traffic move
+    // from the blue tasks to the green tasks during a deployment.
+    async function refresh() {
+      try {
+        const r = await fetch("/api/info", { cache: "no-store" });
+        const d = await r.json();
+        document.body.className = d.color;
+        document.getElementById("color").textContent = d.color.toUpperCase();
+        document.getElementById("version").textContent = d.version;
+        document.getElementById("environment").textContent = d.environment;
+        document.getElementById("hostname").textContent = d.hostname;
+      } catch (e) {
+        // A failed poll during a deploy is normal - just try again.
+      }
+    }
+    setInterval(refresh, 2000);
+  </script>
+</body>
+</html>

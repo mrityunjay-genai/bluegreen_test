@@ -1,0 +1,41 @@
+# Loki, in one sentence: it indexes the LABELS of a log stream, not the words
+# inside it. That is why it is cheap, and why choosing good labels matters.
+#
+# This is the smallest working config: everything in one process, files on the
+# container's own disk, no clustering, nothing persisted after "compose down".
+
+auth_enabled: false
+
+server:
+  http_listen_port: 3100
+  log_level: warn
+
+common:
+  instance_addr: 127.0.0.1
+  path_prefix: /loki
+  storage:
+    filesystem:
+      chunks_directory: /loki/chunks
+      rules_directory: /loki/rules
+  replication_factor: 1
+  ring:
+    kvstore:
+      store: inmemory
+
+schema_config:
+  configs:
+    - from: 2024-01-01
+      store: tsdb
+      object_store: filesystem
+      schema: v13
+      index:
+        prefix: index_
+        period: 24h
+
+limits_config:
+  volume_enabled: true # lets Grafana draw the "log volume" bar chart
+  reject_old_samples: false
+
+# Do not phone home from a classroom network.
+analytics:
+  reporting_enabled: false

@@ -1,0 +1,11 @@
+# CodeDeploy reads this file to learn WHAT to deploy.
+# The pipeline replaces <TASK_DEFINITION> with the task definition it just registered.
+version: 0.0
+Resources:
+  - TargetService:
+      Type: AWS::ECS::Service
+      Properties:
+        TaskDefinition: "<TASK_DEFINITION>"
+        LoadBalancerInfo:
+          ContainerName: "app"
+          ContainerPort: 8000

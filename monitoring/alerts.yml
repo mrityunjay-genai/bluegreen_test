@@ -1,0 +1,58 @@
+# Three alerts. Read one and you can read them all:
+#
+#   expr   = the question, asked every 5 seconds
+#   for    = how long it must stay true before we believe it (kills false alarms)
+#   labels = how important it is  -> used for routing (who gets woken up)
+#   annotations = what a human reads at 3am
+#
+# Watch them go green -> PENDING -> FIRING at http://localhost:9090/alerts
+
+groups:
+  - name: bluegreen-app
+    rules:
+      # ---------------------------------------------------------------------
+      # 1. The app stopped answering at all.
+      #    Try it: docker compose stop app
+      # ---------------------------------------------------------------------
+      - alert: AppDown
+        expr: up{job="bluegreen-app"} == 0
+        for: 15s
+        labels:
+          severity: critical
+        annotations:
+          summary: "The app is not answering Prometheus"
+          description: "No successful scrape of {{ $labels.instance }} for 15s."
+
+      # ---------------------------------------------------------------------
+      # 2. More than 5% of requests are failing.
+      #    Try it: refresh http://localhost:8000/api/error a few times
+      # ---------------------------------------------------------------------
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status=~"5.."}[1m]))
+            /
+          sum(rate(http_requests_total[1m]))
+            > 0.05
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "More than 5% of requests are returning 5xx"
+          description: "Error rate is {{ $value | humanizePercentage }}."
+
+      # ---------------------------------------------------------------------
+      # 3. The slowest 5% of users are waiting more than half a second.
+      #    Try it: open http://localhost:8000/api/slow a few times
+      # ---------------------------------------------------------------------
+      - alert: SlowRequests
+        expr: |
+          histogram_quantile(
+            0.95,
+            sum by (le) (rate(http_request_duration_seconds_bucket[1m]))
+          ) > 0.5
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "95th percentile latency is over 500ms"
+          description: "p95 is {{ $value }}s."

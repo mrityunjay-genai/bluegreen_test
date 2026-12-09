@@ -1,0 +1,11 @@
+# Copy this file to terraform.tfvars and edit if you want different values.
+# The defaults already work, so you can also just delete it.
+
+aws_region    = "us-east-2"
+project_name  = "bluegreen"
+github_repo   = "euron-tech/bluegreen"
+desired_count = 2
+
+# Optional: where CloudWatch alarms are emailed. Leave it out and the alarms
+# are still created, they just have nowhere to send to.
+# alert_email = "you@example.com"

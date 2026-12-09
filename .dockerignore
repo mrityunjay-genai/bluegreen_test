@@ -1,0 +1,14 @@
+.git
+.github
+terraform
+tests
+scripts
+*.md
+Makefile
+docker-compose.yml
+__pycache__
+*.pyc
+.pytest_cache
+.venv
+venv
+jay_learning/
