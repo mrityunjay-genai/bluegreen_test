@@ -38,3 +38,9 @@ variable "image_tag" {
   type        = string
   default     = "latest"
 }
+
+variable "github_repo" {
+  description = "GitHub repository for OIDC (format: owner/repo)"
+  type        = string
+  default     = "mrityunjay-genai/bluegreen_test"
+}

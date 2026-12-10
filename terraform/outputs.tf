@@ -48,3 +48,8 @@ output "alerts_topic_arn" {
   description = "Every CloudWatch alarm publishes here."
   value       = aws_sns_topic.alerts.arn
 }
+
+output "github_actions_role_arn" {
+  description = "ARN of GitHub Actions OIDC role - used for CI/CD deployments."
+  value       = aws_iam_role.github_oidc.arn
+}
