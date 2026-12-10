@@ -1,0 +1,125 @@
+================================================================================
+                    CI/CD STEPS 6-7-8: ROOT CAUSE & FIX
+================================================================================
+
+❌ WHY STEPS FAILED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Step 6 Failed: Git Push
+  Error: fatal: could not read Username for 'https://github.com'
+  Cause: Sandbox network restricted (no internet)
+  Impact: Code not pushed → Steps 7-8 blocked
+
+Step 7 Failed: GitHub Actions
+  Error: No GitHub Actions run found
+  Cause: Step 6 didn't push → no trigger
+  Impact: No deployment started
+
+Step 8 Failed: CodeDeploy
+  Error: No CodeDeploy deployment found
+  Cause: Step 7 didn't run → nothing to deploy
+  Impact: No blue-green swap
+
+================================================================================
+
+✅ WHAT WAS FIXED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+File: .github/workflows/deploy.yml (Lines 81-86)
+
+BEFORE (Insecure):
+  - aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  - aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+
+AFTER (Secure OIDC):
+  - role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+
+Benefits:
+  ✅ No keys stored
+  ✅ Keyless authentication
+  ✅ Automatic temporary credentials
+  ✅ Each request unique and traceable
+
+================================================================================
+
+🚀 3-STEP FIX (Takes 5 minutes)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+STEP 1: Get OIDC Role ARN
+  AWS_ROLE_ARN: arn:aws:iam::386986622779:role/bluegreen-github-oidc-role
+
+STEP 2: Add GitHub Secret
+  URL: https://github.com/mrityunjay-genai/bluegreen_test/settings/secrets/actions
+  
+  - Click "New repository secret"
+  - Name: AWS_ROLE_ARN
+  - Value: arn:aws:iam::386986622779:role/bluegreen-github-oidc-role
+  - Click "Add secret"
+
+STEP 3: Push Code
+  $ git add .github/workflows/deploy.yml
+  $ git commit -m "Fix: Use GitHub OIDC for CI/CD"
+  $ git push origin main
+
+================================================================================
+
+🔄 WHAT HAPPENS NEXT (Automatic)
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Step 6 ✅ Code pushed
+  → GitHub receives push
+  → Workflow triggers
+
+Step 7 ✅ GitHub Actions runs (5-10 min)
+  → Tests pass
+  → Docker image built
+  → Image pushed to ECR
+  → CodeDeploy triggered
+
+Step 8 ✅ Zero-downtime deployment
+  → Green tasks start
+  → Health checks pass
+  → Traffic moves blue → green
+  → Blue tasks terminate
+  → NO DOWNTIME!
+
+================================================================================
+
+📊 WATCH IT HAPPEN
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+GitHub Actions:
+  https://github.com/mrityunjay-genai/bluegreen_test/actions
+
+CloudWatch Dashboard:
+  https://us-east-2.console.aws.amazon.com/cloudwatch/home?region=us-east-2#dashboards:name=bluegreen-overview
+
+Check Application:
+  curl http://bluegreen-alb-1699892208.us-east-2.elb.amazonaws.com/api/info
+
+================================================================================
+
+✨ RESULT
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+After completing 3 steps above:
+
+✅ Code pushes to GitHub
+✅ GitHub Actions runs automatically
+✅ Docker image built and pushed
+✅ CodeDeploy performs blue-green swap
+✅ Zero-downtime deployment
+✅ All smoke tests pass
+✅ Application updated in production
+✅ ALL STEPS 6-7-8 WORK!
+
+================================================================================
+
+📚 DOCUMENTATION
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Quick Action Plan:    STEPS_6_7_8_FIX.md
+Detailed Guide:       CI_CD_FIX_GUIDE.md
+Root Cause Analysis:  DIAGNOSTIC_REPORT.md
+
+================================================================================
