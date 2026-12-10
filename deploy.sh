@@ -222,8 +222,8 @@ step 5 "Telling GitHub which AWS role the pipeline may assume"
 # NOTE: no AWS access key is ever stored in GitHub. The pipeline trades a
 # short-lived GitHub identity token for temporary AWS credentials (OIDC).
 pushd "$REPO_ROOT" > /dev/null
-gh variable set AWS_ROLE_ARN --body "$ROLE_ARN" --repo "$GITHUB_REPO" || die "could not set the AWS_ROLE_ARN variable in GitHub"
-ok "GitHub variable AWS_ROLE_ARN = $ROLE_ARN"
+gh secret set AWS_ROLE_ARN --body "$ROLE_ARN" --repo "$GITHUB_REPO" || die "could not set the AWS_ROLE_ARN secret in GitHub"
+ok "GitHub secret AWS_ROLE_ARN set successfully"
 
 # =============================================================================
 step 6 "Sending the code to GitHub (this is what starts CI/CD)"
