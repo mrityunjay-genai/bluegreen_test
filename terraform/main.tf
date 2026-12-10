@@ -440,7 +440,7 @@ resource "aws_iam_role" "github_oidc" {
         Action = "sts:AssumeRoleWithWebIdentity"
         Condition = {
           StringLike = {
-            "token.actions.githubusercontent.com:sub" = "*"
+            "token.actions.githubusercontent.com:job_workflow_ref" = "${var.github_repo}:*"
           }
         }
       }
