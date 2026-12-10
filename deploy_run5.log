@@ -1,0 +1,172 @@
+
+================================================================================
+  STEP 0  Checking your machine, your AWS login and your GitHub login
+================================================================================
+  [ok]   git found
+  [ok]   gh found
+  [ok]   docker found
+  [ok]   aws found
+  [ok]   terraform found
+  [ok]   python found
+  [ok]   Docker is running
+  [ok]   AWS account 386986622779  (arn:aws:iam::386986622779:user/bluegreen)
+  [ok]   Region us-east-2, profile 'bluegreen'
+  [ok]   GitHub CLI is logged in
+
+================================================================================
+  STEP 1  Running the tests locally (never deploy what you have not tested)
+================================================================================
+  [warn] Skipped because you passed --skip-tests
+
+================================================================================
+  STEP 2  Creating the ECR registry (terraform, just this one resource)
+================================================================================
+  [ok]   ECR registry ready: 386986622779.dkr.ecr.us-east-2.amazonaws.com/bluegreen
+
+================================================================================
+  STEP 3  Building the Docker image and pushing it to ECR
+================================================================================
+  ...    logging Docker in to ECR
+  ...    building (this takes a minute the first time)
+#0 building with "default" instance using docker driver
+
+#1 [internal] load build definition from Dockerfile
+#1 transferring dockerfile: 612B done
+#1 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 ...
+
+#3 [auth] library/python:pull token for registry-1.docker.io
+#3 DONE 0.0s
+
+#2 [internal] load metadata for docker.io/library/python:3.12-slim
+#2 DONE 1.6s
+
+#4 [internal] load .dockerignore
+#4 transferring context: 167B done
+#4 DONE 0.0s
+
+#5 [1/6] FROM docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016
+#5 resolve docker.io/library/python:3.12-slim@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016 0.0s done
+#5 DONE 0.0s
+
+#6 [internal] load build context
+#6 transferring context: 434B done
+#6 DONE 0.0s
+
+#7 [3/6] COPY requirements.txt .
+#7 CACHED
+
+#8 [2/6] WORKDIR /app
+#8 CACHED
+
+#9 [5/6] COPY app ./app
+#9 CACHED
+
+#10 [4/6] RUN pip install --no-cache-dir -r requirements.txt
+#10 CACHED
+
+#11 [6/6] RUN useradd --create-home appuser
+#11 CACHED
+
+#12 exporting to image
+#12 exporting layers done
+#12 exporting manifest sha256:177fab6d596884b17fa806f8c081851a02e1f0012f7de15c947b35f7a9212738 done
+#12 exporting config sha256:24cef23ce1afba6335889c55a87d5ed3321c75fcccaf3fa9a23f7e2c29fb2dbf done
+#12 exporting attestation manifest sha256:866afef4b50170bcf440f476bc56baae182d578769d9f8eac95a0aeec59c5bf5 0.0s done
+#12 exporting manifest list sha256:591a2984c67173cadacc515e9a854d0fc09bc9cc4281de94bc526f30af0e5590 0.0s done
+#12 naming to 386986622779.dkr.ecr.us-east-2.amazonaws.com/bluegreen:latest done
+#12 unpacking to 386986622779.dkr.ecr.us-east-2.amazonaws.com/bluegreen:latest done
+#12 DONE 0.1s
+
+View build details: docker-desktop://dashboard/build/default/default/8pk12rkox74t2hpbxsw8pnkjl
+The push refers to repository [386986622779.dkr.ecr.us-east-2.amazonaws.com/bluegreen]
+44136fa355b3: Waiting
+9c53d4216888: Waiting
+40748add9f4f: Waiting
+30cf67d7101c: Waiting
+44136fa355b3: Waiting
+9c53d4216888: Waiting
+40748add9f4f: Waiting
+30cf67d7101c: Waiting
+44136fa355b3: Waiting
+9c53d4216888: Waiting
+40748add9f4f: Waiting
+30cf67d7101c: Waiting
+44136fa355b3: Waiting
+9c53d4216888: Waiting
+40748add9f4f: Waiting
+30cf67d7101c: Waiting
+44136fa355b3: Waiting
+9c53d4216888: Waiting
+40748add9f4f: Waiting
+30cf67d7101c: Waiting
+44136fa355b3: Waiting
+9c53d4216888: Waiting
+40748add9f4f: Waiting
+30cf67d7101c: Waiting
+9c53d4216888: Waiting
+40748add9f4f: Waiting
+30cf67d7101c: Waiting
+44136fa355b3: Waiting
+44136fa355b3: Waiting
+9c53d4216888: Waiting
+40748add9f4f: Waiting
+30cf67d7101c: Waiting
+44136fa355b3: Waiting
+9c53d4216888: Waiting
+40748add9f4f: Waiting
+30cf67d7101c: Waiting
+44136fa355b3: Already exists
+9c53d4216888: Waiting
+40748add9f4f: Layer already exists
+30cf67d7101c: Waiting
+286d8c291daa: Waiting
+e3e428093f5e: Waiting
+b6ed0af4c106: Waiting
+9c53d4216888: Waiting
+6ce5cf864d6d: Waiting
+30cf67d7101c: Layer already exists
+286d8c291daa: Waiting
+e3e428093f5e: Waiting
+e3e428093f5e: Waiting
+b6ed0af4c106: Waiting
+9c53d4216888: Waiting
+6ce5cf864d6d: Waiting
+286d8c291daa: Waiting
+b6ed0af4c106: Layer already exists
+6ce5cf864d6d: Layer already exists
+cd652c645b94: Waiting
+286d8c291daa: Layer already exists
+e3e428093f5e: Layer already exists
+16421957cb63: Waiting
+28526e94c263: Waiting
+16421957cb63: Waiting
+28526e94c263: Waiting
+cd652c645b94: Waiting
+16421957cb63: Waiting
+28526e94c263: Waiting
+cd652c645b94: Waiting
+16421957cb63: Layer already exists
+28526e94c263: Layer already exists
+cd652c645b94: Layer already exists
+9c53d4216888: Pushed
+latest: digest: sha256:591a2984c67173cadacc515e9a854d0fc09bc9cc4281de94bc526f30af0e5590 size: 856
+  [ok]   Image pushed
+
+================================================================================
+  STEP 4  Creating all the AWS infrastructure (terraform)
+================================================================================
+  [ok]   Infrastructure ready
+  [ok]   App URL: http://bluegreen-alb-35899364.us-east-2.elb.amazonaws.com
+
+================================================================================
+  STEP 5  Telling GitHub which AWS role the pipeline may assume
+================================================================================
+  [ok]   GitHub secret AWS_ROLE_ARN set successfully
+
+================================================================================
+  STEP 6  Sending the code to GitHub (this is what starts CI/CD)
+================================================================================
+  ...    committing your local changes
