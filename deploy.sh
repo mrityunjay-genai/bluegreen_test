@@ -244,7 +244,47 @@ else
 fi
 
 SHA=$(git rev-parse HEAD)
-git push origin "$BRANCH" || die "git push failed"
+
+# Detect SSH alias from git remote URL
+REMOTE_URL=$(git config --get remote.origin.url)
+SSH_ALIAS=""
+if [[ "$REMOTE_URL" =~ git@github-([a-z-]+): ]]; then
+    SSH_ALIAS="${BASH_REMATCH[1]}"
+    info "detected SSH alias: $SSH_ALIAS"
+fi
+
+# Validate SSH authentication before attempting push
+if [[ -n "$SSH_ALIAS" ]]; then
+    if ssh -T "git@github-$SSH_ALIAS" &> /dev/null; then
+        : # SSH works, continue
+    else
+        EXIT_CODE=$?
+        if [[ $EXIT_CODE -eq 1 ]]; then
+            : # Exit code 1 from GitHub means auth succeeded (no shell access)
+        else
+            die "SSH authentication failed with git@github-$SSH_ALIAS (exit code: $EXIT_CODE). Check your SSH keys and SSH config."
+        fi
+    fi
+    info "SSH authentication verified with git@github-$SSH_ALIAS"
+fi
+
+set +e
+git push origin "$BRANCH" 2>&1
+PUSH_EXIT=$?
+set -e
+
+if [[ $PUSH_EXIT -ne 0 ]]; then
+    warn "Git push failed"
+    warn "Remote URL: $REMOTE_URL"
+    if [[ -n "$SSH_ALIAS" ]]; then
+        warn "SSH alias: github-$SSH_ALIAS"
+        warn "Troubleshooting:"
+        warn "  1. Check SSH connectivity: ssh -vT git@github-$SSH_ALIAS"
+        warn "  2. Check SSH keys: ssh-add -l"
+        warn "  3. Verify repository access: gh repo view $GITHUB_REPO"
+    fi
+    die "git push failed (exit code: $PUSH_EXIT). Cannot proceed with CI/CD. Address the error above and try again."
+fi
 ok "Pushed ${SHA:0:7} to origin/$BRANCH"
 
 # =============================================================================
