@@ -16,3 +16,4 @@ tfplan
 .env
 *.pem
 jay_learning/
+.vscode/
