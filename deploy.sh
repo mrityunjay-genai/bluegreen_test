@@ -25,6 +25,10 @@
 #      ./deploy.sh --preflight-only                just check my machine is ready
 #      ./deploy.sh --skip-tests                    skip the local pytest run
 #      ./deploy.sh --destroy                       delete everything from AWS
+#
+# To redeploy anytime:
+#     export AWS_PROFILE=bluegreen
+#     ./deploy.sh --skip-tests
 ################################################################################
 
 set -euo pipefail

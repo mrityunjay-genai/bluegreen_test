@@ -1,0 +1,19 @@
+
+================================================================================
+  STEP 0  Checking your machine, your AWS login and your GitHub login
+================================================================================
+  [ok]   git found
+  [ok]   gh found
+  [ok]   docker found
+  [ok]   aws found
+  [ok]   terraform found
+  [ok]   python found
+  [ok]   Docker is running
+  [ok]   AWS account 386986622779  (arn:aws:iam::386986622779:user/bluegreen)
+  [ok]   Region us-east-2, profile 'bluegreen'
+  [ok]   GitHub CLI is logged in
+
+================================================================================
+  STEP X  DELETING EVERYTHING FROM AWS
+================================================================================
+  This removes the load balancer, ECS, ECR, logs, alarms - everything.
